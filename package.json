@@ -1,0 +1,49 @@
+{
+  "name": "formland",
+  "version": "0.1.0",
+  "description": "FORMLAND MVP - Access-based progression system",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/api/serverDb.js",
+    "start:memory": "node dist/api/server.js",
+    "test": "jest",
+    "test:db": "jest --testPathPattern=db",
+    "db:migrate": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
+    "lint": "eslint src/**/*.ts"
+  },
+  "keywords": [
+    "web3",
+    "game",
+    "progression",
+    "nft"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/json2csv": "^5.0.7",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^20.0.0",
+    "@types/node-cron": "^3.0.11",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.4.6",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "cors": "^2.8.5",
+    "ethers": "^6.16.0",
+    "express": "^5.2.1",
+    "json2csv": "^6.0.0-alpha.2",
+    "jsonwebtoken": "^9.0.3",
+    "node-cron": "^4.2.1",
+    "prisma": "^5.22.0",
+    "siwe": "^3.0.0"
+  }
+}

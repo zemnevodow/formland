@@ -1,0 +1,217 @@
+/* Game Container */
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Status Bar */
+.status-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.status-item {
+  background: #252525;
+  padding: 10px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.status-item .label {
+  font-size: 0.75rem;
+  color: #888;
+  margin-bottom: 4px;
+}
+
+.status-item .value {
+  font-size: 1.1rem;
+  color: #00ff88;
+  font-weight: bold;
+}
+
+/* Phase Indicators */
+.phase-indicator {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+
+.phase-INIT { background: #444; color: #aaa; }
+.phase-ENTER { background: #00aaff33; color: #00aaff; }
+.phase-LEGENDARY_PENDING { background: #ffaa0033; color: #ffaa00; }
+.phase-RESOURCE_GRIND { background: #00aaff33; color: #00aaff; }
+.phase-TASK_HOUSES_IN_PROGRESS { background: #aa00ff33; color: #aa00ff; }
+.phase-LOCATION_READY_TO_EXIT { background: #00ff8833; color: #00ff88; }
+
+/* Actions */
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Task Houses */
+.task-houses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.task-house {
+  background: #252525;
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.task-house.completed {
+  border-color: #00ff88;
+}
+
+.task-house h4 {
+  color: #00aaff;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
+.task-house .status {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 10px;
+}
+
+.task-house-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Invite Section */
+.invite-code-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+
+.invite-code {
+  background: #333;
+  padding: 8px 15px;
+  border-radius: 4px;
+  font-size: 1.2rem;
+  color: #00ff88;
+  letter-spacing: 2px;
+  font-family: monospace;
+}
+
+.invite-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.invited-players {
+  margin-top: 15px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.invited-table {
+  width: 100%;
+  font-size: 0.85rem;
+  border-collapse: collapse;
+}
+
+.invited-table th,
+.invited-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #333;
+}
+
+.invited-table th {
+  color: #888;
+}
+
+/* Event Log */
+.log {
+  background: #000;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 0.85rem;
+}
+
+.log-entry {
+  margin: 3px 0;
+  padding: 3px 0;
+  border-bottom: 1px solid #222;
+}
+
+.log-entry.success { color: #00ff88; }
+.log-entry.error { color: #ff4444; }
+.log-entry.info { color: #00aaff; }
+
+/* WL Section */
+.wl-section {
+  text-align: center;
+  padding: 40px !important;
+}
+
+.wl-section h1 {
+  font-size: 2.5rem;
+  margin-bottom: 20px;
+}
+
+.wl-message {
+  font-size: 1.5rem;
+  color: #00ff88;
+  margin: 20px 0;
+}
+
+/* Class Selection */
+.class-buttons {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.class-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 30px;
+  min-width: 120px;
+}
+
+.class-icon {
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+.class-name {
+  font-size: 1rem;
+}

@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FORMLAND MVP</title>
+  <!-- Web3Modal SDK -->
+  <script type="module" src="https://unpkg.com/@web3modal/cdn@5.0.0/dist/wagmi.js"></script>
+  <!-- Ethers.js -->
+  <script src="https://cdn.ethers.io/lib/ethers-5.7.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { color: #00ff88; margin-bottom: 20px; font-size: 2rem; }
+    h2 { color: #00aaff; margin: 20px 0 10px; font-size: 1.2rem; border-bottom: 1px solid #333; padding-bottom: 5px; }
+    
+    .section {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .status-item {
+      background: #252525;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .status-item .label { font-size: 0.75rem; color: #888; }
+    .status-item .value { font-size: 1.2rem; color: #00ff88; font-weight: bold; }
+    
+    .btn {
+      background: #00ff88;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 5px;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #00cc6a; transform: scale(1.02); }
+    .btn:disabled { background: #444; color: #888; cursor: not-allowed; transform: none; }
+    .btn.secondary { background: #00aaff; }
+    .btn.secondary:hover { background: #0088cc; }
+    .btn.danger { background: #ff4444; }
+    .btn.small { padding: 6px 12px; font-size: 0.85rem; }
+    
+    input, select {
+      background: #252525;
+      border: 1px solid #444;
+      color: #e0e0e0;
+      padding: 10px;
+      border-radius: 6px;
+      margin: 5px;
+      font-size: 1rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #00ff88; }
+    
+    .log {
+      background: #000;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .log-entry { margin: 3px 0; padding: 3px 0; border-bottom: 1px solid #222; }
+    .log-entry.success { color: #00ff88; }
+    .log-entry.error { color: #ff4444; }
+    .log-entry.info { color: #00aaff; }
+    
+    .task-houses {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .task-house {
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 15px;
+    }
+    .task-house.completed { border-color: #00ff88; }
+    .task-house h4 { color: #00aaff; margin-bottom: 10px; }
+    .task-house .status { font-size: 0.85rem; color: #888; margin: 5px 0; }
+    
+    .phase-indicator {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+    .phase-INIT { background: #444; color: #aaa; }
+    .phase-RESOURCE_GRIND { background: #00aaff33; color: #00aaff; }
+    
+    .notifications-bar {
+      margin-bottom: 15px;
+    }
+    .notification-banner {
+      background: #252525;
+      border-left: 4px solid #00aaff;
+      padding: 12px 15px;
+      margin-bottom: 8px;
+      border-radius: 0 6px 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .notification-banner.INFO { border-left-color: #00aaff; }
+    .notification-banner.WARNING { border-left-color: #ffaa00; }
+    .notification-banner.SUCCESS { border-left-color: #00ff88; }
+    .notification-banner.EVENT { border-left-color: #aa00ff; }
+    .notification-banner .title { font-weight: bold; color: #fff; }
+    .notification-banner .message { font-size: 0.85rem; color: #888; margin-top: 3px; }
+    .notification-banner .dismiss { background: none; border: none; color: #666; cursor: pointer; font-size: 1.2rem; }
+    .notification-banner .dismiss:hover { color: #fff; }
+    .phase-LEGENDARY_PENDING { background: #ffaa0033; color: #ffaa00; }
+    .phase-TASK_HOUSES_IN_PROGRESS { background: #aa00ff33; color: #aa00ff; }
+    .phase-LOCATION_READY_TO_EXIT { background: #00ff8833; color: #00ff88; }
+    
+    .hidden { display: none; }
+    .flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏝️ FORMLAND MVP</h1>
+    
+    <!-- Notifications -->
+    <div id="notifications-bar" class="notifications-bar"></div>
+    
+    <!-- Connect Wallet Section -->
+    <div id="connect-section" class="section">
+      <h2>1. Connect Wallet</h2>
+      <div class="flex" style="margin-bottom: 15px;">
+        <button class="btn" onclick="connectWallet()" id="btn-connect">Connect Wallet</button>
+        <span id="wallet-status" style="color: #888;"></span>
+      </div>
+      <div id="sign-section" class="hidden">
+        <div class="flex" style="margin-bottom: 10px;">
+          <input type="text" id="invite-input" placeholder="Invite Code (optional)" style="width: 200px;">
+          <button class="btn secondary" onclick="signAndAuthenticate()" id="btn-sign">Sign In</button>
+        </div>
+        <p style="font-size: 0.85rem; color: #666;">Sign a message to authenticate. This is free and doesn't cost gas.</p>
+      </div>
+      <p style="margin-top: 10px; font-size: 0.85rem; color: #666;">Have an invite code? Enter it above before signing in!</p>
+    </div>
+    
+    <!-- Legacy Register Section (fallback for testing) -->
+    <div id="register-section" class="section hidden">
+      <h2>Manual Registration (Dev Mode)</h2>
+      <div class="flex" style="margin-bottom: 10px;">
+        <input type="text" id="wallet-input" placeholder="Wallet Address (e.g. 0x1234...)" style="flex: 1; min-width: 200px;">
+      </div>
+      <div class="flex">
+        <input type="text" id="invite-input-legacy" placeholder="Invite Code (optional)" style="width: 200px;">
+        <button class="btn" onclick="registerPlayerLegacy()">Register (No Auth)</button>
+      </div>
+      <p style="margin-top: 10px; font-size: 0.85rem; color: #666;">Dev mode: Register without wallet signature.</p>
+    </div>
+    
+    <!-- Class Selection -->
+    <div id="class-section" class="section hidden">
+      <h2>2. Choose Your Class</h2>
+      <p style="margin-bottom: 15px; color: #888;">This choice is permanent and determines your resources and minigames.</p>
+      <div class="flex">
+        <button class="btn" onclick="selectClass('FISHER')">🎣 Fisher</button>
+        <button class="btn" onclick="selectClass('BREWER')">🍺 Brewer</button>
+        <button class="btn" onclick="selectClass('MINER')">⛏️ Miner</button>
+      </div>
+    </div>
+    
+    <!-- Game Section -->
+    <div id="game-section" class="section hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Game Progress</h2>
+        <button class="btn small danger" onclick="clearSession()">Disconnect</button>
+      </div>
+      
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <div class="status-item">
+          <div class="label">Class</div>
+          <div class="value" id="status-class">-</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Location</div>
+          <div class="value" id="status-location">L0</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Phase</div>
+          <div class="value"><span id="status-phase" class="phase-indicator">-</span></div>
+        </div>
+        <div class="status-item">
+          <div class="label">Resources</div>
+          <div class="value" id="status-resources">0</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Task Houses</div>
+          <div class="value"><span id="status-taskhouses">0</span>/4</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Legendary NFTs</div>
+          <div class="value" id="status-nfts">0</div>
+        </div>
+        <div class="status-item">
+          <div class="label">WL Status</div>
+          <div class="value" id="status-wl">❌</div>
+        </div>
+      </div>
+      
+      <!-- Actions -->
+      <h2>Actions</h2>
+      <div class="flex" style="margin-bottom: 15px;">
+        <button class="btn" onclick="gatherResources()" id="btn-gather">🎣 Gather Resources</button>
+        <button class="btn secondary" onclick="startLegendary()" id="btn-legendary-start">⭐ Start Legendary</button>
+        <button class="btn secondary" onclick="mintLegendary()" id="btn-legendary-mint">💎 Mint Legendary NFT</button>
+        <button class="btn" onclick="requestTeleport()" id="btn-teleport-req">🚀 Request Teleport</button>
+        <button class="btn" onclick="executeTeleport()" id="btn-teleport-exec">✈️ Execute Teleport</button>
+        <button class="btn small secondary" onclick="refreshProgress()">🔄 Refresh</button>
+      </div>
+      
+      <!-- Task Houses -->
+      <h2>Task Houses</h2>
+      <div id="task-houses" class="task-houses">
+        <!-- Filled by JS -->
+      </div>
+      
+      <!-- Invite Section -->
+      <h2>Invite Friends</h2>
+      <div class="invite-section" style="background: #252525; padding: 15px; border-radius: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+          <span style="color: #888;">Your Invite Code:</span>
+          <code id="invite-code" style="background: #333; padding: 8px 15px; border-radius: 4px; font-size: 1.2rem; color: #00ff88; letter-spacing: 2px;">-</code>
+          <button class="btn small secondary" onclick="copyInviteCode()">Copy</button>
+        </div>
+        <div class="status-bar" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="status-item">
+            <div class="label">Invited</div>
+            <div class="value" id="invite-total">0</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Activated</div>
+            <div class="value" id="invite-activated">0</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Reached L1</div>
+            <div class="value" id="invite-l1">0</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Got WL</div>
+            <div class="value" id="invite-wl">0</div>
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button class="btn small" onclick="showInvitedPlayers()">View Invited Players</button>
+        </div>
+        <div id="invited-players" class="hidden" style="margin-top: 15px; max-height: 200px; overflow-y: auto;">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </div>
+    
+    <!-- WL Granted -->
+    <div id="wl-section" class="section hidden" style="text-align: center; padding: 40px;">
+      <h1 style="font-size: 3rem;">🎉 CONGRATULATIONS! 🎉</h1>
+      <p style="font-size: 1.5rem; color: #00ff88; margin: 20px 0;">You've earned the WHITELIST!</p>
+      <p>You completed all 5 locations and minted 5 Legendary NFTs.</p>
+    </div>
+    
+    <!-- Log -->
+    <div class="section">
+      <h2>Event Log</h2>
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    // Dynamic API URL based on current host
+    const API = window.location.origin + '/api';
+    let playerId = null;
+    let playerInviteCode = null;
+    let currentResources = 0;
+    let resourceType = '';
+    
+    // Wallet/Auth state
+    let walletAddress = null;
+    let authToken = null;
+    let provider = null;
+    let signer = null;
+
+    // ============================================================
+    // LOGGING
+    // ============================================================
+    function log(msg, type = 'info') {
+      const logEl = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      logEl.insertBefore(entry, logEl.firstChild);
+    }
+
+    // ============================================================
+    // API CALLS
+    // ============================================================
+    async function api(method, path, body = null) {
+      try {
+        const opts = {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+        };
+        
+        // Add auth token if available
+        if (authToken) {
+          opts.headers['Authorization'] = `Bearer ${authToken}`;
+        }
+        
+        if (body) opts.body = JSON.stringify(body);
+        
+        const res = await fetch(API + path, opts);
+        const data = await res.json();
+        
+        if (!res.ok) {
+          // Handle auth errors
+          if (res.status === 401) {
+            log('Session expired. Please sign in again.', 'error');
+            clearSession();
+          }
+          throw new Error(data.error || 'Request failed');
+        }
+        return data;
+      } catch (err) {
+        log(`ERROR: ${err.message}`, 'error');
+        throw err;
+      }
+    }
+    
+    // ============================================================
+    // WALLET CONNECTION
+    // ============================================================
+    async function connectWallet() {
+      try {
+        // Check if MetaMask or another wallet is available
+        if (typeof window.ethereum === 'undefined') {
+          log('No wallet detected. Please install MetaMask or another Web3 wallet.', 'error');
+          return;
+        }
+        
+        // Request accounts
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        
+        if (accounts.length === 0) {
+          log('No accounts found. Please unlock your wallet.', 'error');
+          return;
+        }
+        
+        walletAddress = accounts[0];
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        signer = provider.getSigner();
+        
+        // Update UI
+        document.getElementById('wallet-status').textContent = `Connected: ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
+        document.getElementById('btn-connect').textContent = 'Connected';
+        document.getElementById('btn-connect').disabled = true;
+        document.getElementById('sign-section').classList.remove('hidden');
+        
+        log(`Wallet connected: ${walletAddress}`, 'success');
+        
+        // Listen for account changes
+        window.ethereum.on('accountsChanged', (newAccounts) => {
+          if (newAccounts.length === 0) {
+            clearSession();
+            log('Wallet disconnected', 'info');
+          } else if (newAccounts[0] !== walletAddress) {
+            clearSession();
+            walletAddress = newAccounts[0];
+            document.getElementById('wallet-status').textContent = `Connected: ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
+            log(`Wallet changed to: ${walletAddress}`, 'info');
+          }
+        });
+        
+      } catch (err) {
+        log(`Wallet connection failed: ${err.message}`, 'error');
+      }
+    }
+    
+    async function signAndAuthenticate() {
+      if (!walletAddress || !signer) {
+        log('Please connect wallet first', 'error');
+        return;
+      }
+      
+      try {
+        log('Getting nonce...', 'info');
+        
+        // 1. Get nonce from server
+        const nonceRes = await fetch(`${API}/auth/nonce?address=${walletAddress}`);
+        const nonceData = await nonceRes.json();
+        
+        if (!nonceRes.ok) {
+          throw new Error(nonceData.error || 'Failed to get nonce');
+        }
+        
+        const { nonce, message } = nonceData;
+        log('Signing message...', 'info');
+        
+        // 2. Sign the SIWE message
+        const signature = await signer.signMessage(message);
+        
+        log('Verifying signature...', 'info');
+        
+        // 3. Verify signature and get JWT token
+        const inviteCode = document.getElementById('invite-input').value.trim() || undefined;
+        const verifyRes = await fetch(`${API}/auth/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message,
+            signature,
+            address: walletAddress,
+            inviteCode,
+          }),
+        });
+        
+        const verifyData = await verifyRes.json();
+        
+        if (!verifyRes.ok) {
+          throw new Error(verifyData.error || 'Verification failed');
+        }
+        
+        // 4. Store auth token and player info
+        authToken = verifyData.token;
+        playerId = verifyData.player.id;
+        playerInviteCode = verifyData.player.inviteCode;
+        
+        // Save to localStorage for session persistence
+        localStorage.setItem('formland_token', authToken);
+        localStorage.setItem('formland_playerId', playerId);
+        localStorage.setItem('formland_wallet', walletAddress);
+        
+        if (verifyData.isNewPlayer) {
+          log(`Welcome! New player registered: ${playerId}`, 'success');
+        } else {
+          log(`Welcome back! Player: ${playerId}`, 'success');
+        }
+        
+        // 5. Check if player has class selected
+        const progress = await api('GET', `/players/${playerId}/progress`);
+        
+        document.getElementById('connect-section').classList.add('hidden');
+        
+        if (!progress.progress.class) {
+          document.getElementById('class-section').classList.remove('hidden');
+        } else {
+          document.getElementById('game-section').classList.remove('hidden');
+          await refreshProgress();
+          await refreshTaskHouses();
+          await refreshNotifications();
+          await refreshInviteStats();
+        }
+        
+      } catch (err) {
+        log(`Authentication failed: ${err.message}`, 'error');
+      }
+    }
+    
+    function clearSession() {
+      authToken = null;
+      playerId = null;
+      walletAddress = null;
+      playerInviteCode = null;
+      provider = null;
+      signer = null;
+      
+      localStorage.removeItem('formland_token');
+      localStorage.removeItem('formland_playerId');
+      localStorage.removeItem('formland_wallet');
+      
+      // Reset UI
+      document.getElementById('connect-section').classList.remove('hidden');
+      document.getElementById('sign-section').classList.add('hidden');
+      document.getElementById('class-section').classList.add('hidden');
+      document.getElementById('game-section').classList.add('hidden');
+      document.getElementById('wl-section').classList.add('hidden');
+      document.getElementById('wallet-status').textContent = '';
+      document.getElementById('btn-connect').textContent = 'Connect Wallet';
+      document.getElementById('btn-connect').disabled = false;
+    }
+    
+    async function checkExistingSession() {
+      const savedToken = localStorage.getItem('formland_token');
+      const savedPlayerId = localStorage.getItem('formland_playerId');
+      const savedWallet = localStorage.getItem('formland_wallet');
+      
+      if (savedToken && savedPlayerId && savedWallet) {
+        try {
+          authToken = savedToken;
+          playerId = savedPlayerId;
+          walletAddress = savedWallet;
+          
+          // Verify token is still valid
+          const sessionRes = await fetch(`${API}/auth/session`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+          });
+          
+          if (!sessionRes.ok) {
+            clearSession();
+            return;
+          }
+          
+          const sessionData = await sessionRes.json();
+          
+          log(`Session restored for: ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`, 'success');
+          
+          document.getElementById('connect-section').classList.add('hidden');
+          document.getElementById('wallet-status').textContent = `Connected: ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
+          
+          // Check if player has class selected
+          if (!sessionData.player.class) {
+            document.getElementById('class-section').classList.remove('hidden');
+          } else {
+            document.getElementById('game-section').classList.remove('hidden');
+            await refreshProgress();
+            await refreshTaskHouses();
+            await refreshNotifications();
+            await refreshInviteStats();
+            
+            // Check WL status
+            if (sessionData.player.wlGranted) {
+              document.getElementById('game-section').classList.add('hidden');
+              document.getElementById('wl-section').classList.remove('hidden');
+            }
+          }
+        } catch (err) {
+          clearSession();
+        }
+      }
+    }
+
+    // ============================================================
+    // PLAYER ACTIONS
+    // ============================================================
+    
+    // Legacy registration (for dev/testing without wallet)
+    async function registerPlayerLegacy() {
+      const wallet = document.getElementById('wallet-input').value.trim();
+      const inviteCode = document.getElementById('invite-input-legacy').value.trim() || undefined;
+      
+      if (!wallet) {
+        log('Please enter a wallet address', 'error');
+        return;
+      }
+      
+      try {
+        const data = await api('POST', '/players/register', { walletAddress: wallet, inviteCode });
+        playerId = data.player.id;
+        playerInviteCode = data.inviteCode;
+        walletAddress = wallet;
+        
+        if (data.invitedBy) {
+          log(`Registered with invite! Player ID: ${playerId}`, 'success');
+        } else {
+          log(`Registered! Player ID: ${playerId}`, 'success');
+        }
+        
+        document.getElementById('register-section').classList.add('hidden');
+        document.getElementById('connect-section').classList.add('hidden');
+        document.getElementById('class-section').classList.remove('hidden');
+      } catch (err) {
+        // Error already logged
+      }
+    }
+
+    async function selectClass(cls) {
+      try {
+        await api('POST', `/players/${playerId}/class`, { class: cls });
+        log(`Selected class: ${cls}`, 'success');
+        
+        document.getElementById('class-section').classList.add('hidden');
+        document.getElementById('game-section').classList.remove('hidden');
+        
+        await refreshProgress();
+        await refreshTaskHouses();
+        await refreshNotifications();
+        await refreshInviteStats();
+      } catch (err) {}
+    }
+
+    async function gatherResources() {
+      try {
+        const data = await api('POST', `/players/${playerId}/gather`, { amount: 25 });
+        currentResources = data.newAmount;
+        resourceType = data.resourceType;
+        log(`Gathered 25 ${data.resourceType}. Total: ${data.newAmount}`, 'success');
+        document.getElementById('status-resources').textContent = data.newAmount;
+      } catch (err) {}
+    }
+
+    async function startLegendary() {
+      try {
+        const data = await api('POST', `/players/${playerId}/legendary/start`);
+        log(`Started legendary gather: ${data.itemName}`, 'success');
+      } catch (err) {}
+    }
+
+    async function mintLegendary() {
+      const txHash = '0x' + Math.random().toString(16).slice(2, 18);
+      try {
+        const data = await api('POST', `/players/${playerId}/legendary/mint`, { txHash });
+        log(`Minted Legendary NFT: ${data.nft.itemName}`, 'success');
+        await refreshProgress();
+      } catch (err) {}
+    }
+
+    async function submitToTaskHouse(thId) {
+      try {
+        await api('POST', `/players/${playerId}/taskhouses/${thId}/submit`);
+        log(`Submitted resources to ${thId}`, 'success');
+        await refreshResources(); // Update resource count
+        await refreshTaskHouses();
+      } catch (err) {}
+    }
+
+    async function submitProof(thId) {
+      const proof = 'https://twitter.com/proof_' + Date.now();
+      try {
+        await api('POST', `/players/${playerId}/taskhouses/${thId}/proof`, { proof });
+        log(`Submitted proof for ${thId}`, 'success');
+        await refreshTaskHouses();
+      } catch (err) {}
+    }
+
+    async function confirmTask(thId) {
+      try {
+        await api('POST', `/players/${playerId}/taskhouses/${thId}/confirm`);
+        log(`Task confirmed for ${thId}!`, 'success');
+        await refreshProgress();
+        await refreshTaskHouses();
+      } catch (err) {}
+    }
+
+    async function requestTeleport() {
+      try {
+        await api('POST', `/players/${playerId}/teleport/request`);
+        log('Teleport requested!', 'success');
+        await refreshProgress();
+      } catch (err) {}
+    }
+
+    async function executeTeleport() {
+      try {
+        const data = await api('POST', `/players/${playerId}/teleport/execute`);
+        log(`Teleported to L${data.progress.currentLocation}!`, 'success');
+        await refreshProgress();
+        await refreshTaskHouses();
+        
+        if (data.progress.wlGranted) {
+          document.getElementById('game-section').classList.add('hidden');
+          document.getElementById('wl-section').classList.remove('hidden');
+        }
+      } catch (err) {}
+    }
+
+    // ============================================================
+    // REFRESH
+    // ============================================================
+    async function refreshResources() {
+      try {
+        const data = await api('GET', `/players/${playerId}/resources`);
+        if (data.resources && data.resources.length > 0) {
+          const total = data.resources.reduce((sum, r) => sum + r.amount, 0);
+          currentResources = total;
+          document.getElementById('status-resources').textContent = total;
+        } else {
+          currentResources = 0;
+          document.getElementById('status-resources').textContent = '0';
+        }
+      } catch (err) {
+        // Keep current value on error
+      }
+    }
+
+    async function refreshProgress() {
+      try {
+        const data = await api('GET', `/players/${playerId}/progress`);
+        const p = data.progress;
+        
+        document.getElementById('status-class').textContent = p.class || '-';
+        document.getElementById('status-location').textContent = `L${p.currentLocation}`;
+        
+        const phaseEl = document.getElementById('status-phase');
+        phaseEl.textContent = p.phase.replace(/_/g, ' ');
+        phaseEl.className = `phase-indicator phase-${p.phase}`;
+        
+        document.getElementById('status-taskhouses').textContent = p.taskHousesCompleted;
+        document.getElementById('status-nfts').textContent = p.totalLegendaryNFTs;
+        document.getElementById('status-wl').textContent = p.wlGranted ? '✅ GRANTED' : '❌';
+        
+        // Update button states
+        const isLegendaryPhase = p.phase === 'LEGENDARY_PENDING';
+        const isResourcePhase = p.phase === 'RESOURCE_GRIND' || p.phase === 'TASK_HOUSES_IN_PROGRESS';
+        const isExitReady = p.phase === 'LOCATION_READY_TO_EXIT';
+        
+        document.getElementById('btn-gather').disabled = !isResourcePhase;
+        document.getElementById('btn-legendary-start').disabled = !isLegendaryPhase;
+        document.getElementById('btn-legendary-mint').disabled = !isLegendaryPhase;
+        document.getElementById('btn-teleport-req').disabled = !isExitReady;
+        
+        // Also refresh resources
+        await refreshResources();
+      } catch (err) {}
+    }
+
+    async function refreshTaskHouses() {
+      try {
+        const data = await api('GET', `/players/${playerId}/taskhouses`);
+        const container = document.getElementById('task-houses');
+        container.innerHTML = '';
+        
+        for (const { taskHouse: th, playerState: ps } of data.taskHouses) {
+          const isCompleted = ps.taskConfirmed;
+          const canSubmit = !ps.resourcesSubmitted && !isCompleted;
+          const canProof = ps.resourcesSubmitted && !ps.proofSubmitted && !isCompleted;
+          const canConfirm = ps.proofSubmitted && !isCompleted;
+          
+          const div = document.createElement('div');
+          div.className = `task-house ${isCompleted ? 'completed' : ''}`;
+          div.innerHTML = `
+            <h4>${th.id}</h4>
+            <div class="status">Status: ${isCompleted ? '✅ Completed' : ps.proofSubmitted ? '⏳ Awaiting confirm' : ps.resourcesSubmitted ? '📝 Need proof' : '📦 Need resources'}</div>
+            <div style="margin-top: 10px;">
+              <button class="btn small" onclick="submitToTaskHouse('${th.id}')" ${canSubmit ? '' : 'disabled'}>Submit Resources</button>
+              <button class="btn small secondary" onclick="submitProof('${th.id}')" ${canProof ? '' : 'disabled'}>Submit Proof</button>
+              <button class="btn small" onclick="confirmTask('${th.id}')" ${canConfirm ? '' : 'disabled'}>Confirm</button>
+            </div>
+          `;
+          container.appendChild(div);
+        }
+      } catch (err) {}
+    }
+
+    // ============================================================
+    // NOTIFICATIONS
+    // ============================================================
+    async function refreshNotifications() {
+      if (!playerId) return;
+      
+      try {
+        const data = await api('GET', `/players/${playerId}/notifications`);
+        const container = document.getElementById('notifications-bar');
+        
+        const unread = data.notifications.filter(n => !n.read);
+        
+        if (unread.length === 0) {
+          container.innerHTML = '';
+          return;
+        }
+        
+        container.innerHTML = unread.map(n => `
+          <div class="notification-banner ${n.notification.type}">
+            <div>
+              <div class="title">${n.notification.title}</div>
+              <div class="message">${n.notification.message}</div>
+            </div>
+            <button class="dismiss" onclick="dismissNotification('${n.notification.id}')">&times;</button>
+          </div>
+        `).join('');
+      } catch (err) {}
+    }
+    
+    async function dismissNotification(notifId) {
+      await api('POST', `/players/${playerId}/notifications/${notifId}/read`);
+      refreshNotifications();
+    }
+
+    // ============================================================
+    // INVITE SYSTEM
+    // ============================================================
+    async function refreshInviteStats() {
+      if (!playerId) return;
+      
+      try {
+        const data = await api('GET', `/players/${playerId}/invite`);
+        
+        document.getElementById('invite-code').textContent = data.inviteCode || '-';
+        document.getElementById('invite-total').textContent = data.totalInvited;
+        document.getElementById('invite-activated').textContent = data.activated;
+        document.getElementById('invite-l1').textContent = data.reachedL1;
+        document.getElementById('invite-wl').textContent = data.gotWL;
+        
+        playerInviteCode = data.inviteCode;
+      } catch (err) {}
+    }
+
+    function copyInviteCode() {
+      if (!playerInviteCode) {
+        log('No invite code available', 'error');
+        return;
+      }
+      
+      navigator.clipboard.writeText(playerInviteCode).then(() => {
+        log(`Invite code copied: ${playerInviteCode}`, 'success');
+      }).catch(() => {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = playerInviteCode;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        log(`Invite code copied: ${playerInviteCode}`, 'success');
+      });
+    }
+
+    async function showInvitedPlayers() {
+      const container = document.getElementById('invited-players');
+      
+      if (!container.classList.contains('hidden')) {
+        container.classList.add('hidden');
+        return;
+      }
+      
+      try {
+        const data = await api('GET', `/players/${playerId}/invited`);
+        
+        if (data.invited.length === 0) {
+          container.innerHTML = '<p style="color: #888; text-align: center;">No players invited yet. Share your code!</p>';
+        } else {
+          container.innerHTML = `
+            <table style="width: 100%; font-size: 0.85rem;">
+              <tr style="color: #888;">
+                <th style="text-align: left; padding: 5px;">Wallet</th>
+                <th>Status</th>
+                <th>Location</th>
+                <th>WL</th>
+              </tr>
+              ${data.invited.map(p => `
+                <tr style="border-top: 1px solid #333;">
+                  <td style="padding: 5px;">${p.walletAddress.slice(0, 10)}...</td>
+                  <td style="text-align: center;">${p.activated ? '✅' : '⏳'}</td>
+                  <td style="text-align: center;">L${p.currentLocation}</td>
+                  <td style="text-align: center;">${p.wlGranted ? '🎉' : '-'}</td>
+                </tr>
+              `).join('')}
+            </table>
+          `;
+        }
+        
+        container.classList.remove('hidden');
+      } catch (err) {}
+    }
+
+    // Init
+    log('FORMLAND MVP loaded. Connect your wallet to begin!', 'info');
+    
+    // Check for existing session on load
+    checkExistingSession();
+    
+    // Check notifications every 10s
+    setInterval(() => {
+      if (playerId) refreshNotifications();
+    }, 10000);
+    
+    // Dev mode toggle (add ?dev=1 to URL to show legacy register)
+    if (window.location.search.includes('dev=1')) {
+      document.getElementById('register-section').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

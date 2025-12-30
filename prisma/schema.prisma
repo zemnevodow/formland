@@ -1,0 +1,293 @@
+// Prisma schema for FORMLAND
+// PostgreSQL database
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum MacroState {
+  INIT
+  ACTIVE_LOCATION
+  LOCATION_COMPLETED
+  WL_GRANTED
+}
+
+enum LocationPhase {
+  ENTER
+  LEGENDARY_PENDING
+  RESOURCE_GRIND
+  TASK_HOUSES_IN_PROGRESS
+  LOCATION_READY_TO_EXIT
+}
+
+enum ClassType {
+  FISHER
+  BREWER
+  MINER
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  SUCCESS
+  EVENT
+}
+
+// ============================================================
+// PLAYER
+// ============================================================
+
+model Player {
+  id            String   @id
+  walletAddress String   @unique
+  
+  // FSM State
+  macroState          MacroState    @default(INIT)
+  currentLocation     Int           @default(0)
+  locationPhase       LocationPhase @default(ENTER)
+  playerClass         ClassType?
+  taskHousesCompleted Int           @default(0)
+  legendaryMinted     Boolean       @default(false)
+  wlGranted           Boolean       @default(false)
+  
+  // Invite system
+  inviteCode    String?  @unique  // Player's personal invite code (generated on creation)
+  invitedById   String?           // Who invited this player
+  invitedBy     Player?  @relation("Invites", fields: [invitedById], references: [id])
+  invitedPlayers Player[] @relation("Invites")
+  
+  // Admin fields
+  isBanned      Boolean   @default(false)
+  bannedAt      DateTime?
+  bannedReason  String?
+  lastActiveAt  DateTime  @default(now())
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  nfts                  LegendaryNFT[]
+  resources             PlayerResource[]
+  taskHouseStates       PlayerTaskHouseState[]
+  readNotifications     PlayerReadNotification[]
+  activities            PlayerActivity[]
+
+  @@index([walletAddress])
+  @@index([macroState])
+  @@index([currentLocation])
+  @@index([inviteCode])
+  @@index([invitedById])
+  @@index([isBanned])
+  @@index([lastActiveAt])
+}
+
+// ============================================================
+// NFT
+// ============================================================
+
+model LegendaryNFT {
+  id            String    @id
+  playerId      String
+  walletAddress String
+  class         ClassType
+  locationId    Int
+  itemName      String
+  txHash        String
+  mintedAt      DateTime  @default(now())
+  burned        Boolean   @default(false)
+  burnedAt      DateTime?
+  
+  // Relations
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+  @@index([walletAddress])
+  @@index([class])
+}
+
+// ============================================================
+// RESOURCES
+// ============================================================
+
+model PlayerResource {
+  id           String @id @default(cuid())
+  playerId     String
+  resourceType String
+  amount       Int    @default(0)
+  
+  // Relations
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, resourceType])
+  @@index([playerId])
+}
+
+// ============================================================
+// TASK HOUSES
+// ============================================================
+
+model TaskHouse {
+  id          String @id
+  locationId  Int
+  index       Int
+  name        String
+  description String
+  taskId      String?
+  
+  // Dynamic requirements stored as JSON
+  resourceRequirements Json @default("[]")
+  
+  // Relations
+  playerStates PlayerTaskHouseState[]
+
+  @@unique([locationId, index])
+  @@index([locationId])
+}
+
+model Task {
+  id          String @id
+  name        String
+  description String
+  taskType    String // TWITTER_FOLLOW, TWITTER_RETWEET, DISCORD_JOIN, etc.
+  targetUrl   String
+  
+  createdAt DateTime @default(now())
+}
+
+model PlayerTaskHouseState {
+  id                 String    @id @default(cuid())
+  playerId           String
+  taskHouseId        String
+  resourcesSubmitted Boolean   @default(false)
+  taskActivated      Boolean   @default(false)
+  proofSubmitted     Boolean   @default(false)
+  proofHash          String?
+  taskConfirmed      Boolean   @default(false)
+  completedAt        DateTime?
+  
+  // Relations
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  taskHouse TaskHouse @relation(fields: [taskHouseId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, taskHouseId])
+  @@index([playerId])
+  @@index([taskHouseId])
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+
+model Notification {
+  id            String           @id
+  title         String
+  message       String
+  type          NotificationType @default(INFO)
+  createdAt     DateTime         @default(now())
+  expiresAt     DateTime?
+  targetPlayers String           @default("all") // "all" or JSON array of player IDs
+  
+  // Relations
+  readBy PlayerReadNotification[]
+
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+model PlayerReadNotification {
+  id             String @id @default(cuid())
+  playerId       String
+  notificationId String
+  readAt         DateTime @default(now())
+  
+  // Relations
+  player       Player       @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, notificationId])
+  @@index([playerId])
+  @@index([notificationId])
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+
+model Admin {
+  id            String   @id @default(uuid())
+  walletAddress String   @unique
+  role          String   @default("admin") // admin, superadmin
+  createdAt     DateTime @default(now())
+  isActive      Boolean  @default(true)
+  
+  @@index([walletAddress])
+}
+
+// ============================================================
+// ANALYTICS
+// ============================================================
+
+model AnalyticsSnapshot {
+  id              String   @id @default(uuid())
+  timestamp       DateTime @default(now())
+  
+  // Total metrics
+  totalPlayers    Int
+  newPlayersDay   Int
+  newPlayersWeek  Int
+  newPlayersMonth Int
+  
+  // Active users
+  dau             Int
+  wau             Int
+  mau             Int
+  
+  // Players by location
+  playersL0       Int
+  playersL1       Int
+  playersL2       Int
+  playersL3       Int
+  playersL4       Int
+  playersL5       Int
+  playersWL       Int
+  
+  // Players by class
+  playersFisher   Int
+  playersBrewer   Int
+  playersMiner    Int
+  playersNoClass  Int
+  
+  // Retention (percentages)
+  retentionD1     Float?
+  retentionD7     Float?
+  retentionD30    Float?
+  
+  // Referral stats
+  totalInvites      Int
+  activatedInvites  Int
+  
+  @@index([timestamp])
+}
+
+model PlayerActivity {
+  id        String   @id @default(uuid())
+  playerId  String
+  action    String   // login, class_select, location_enter, task_complete, etc.
+  metadata  Json?    // Additional data (e.g., { locationId: 1 })
+  timestamp DateTime @default(now())
+  
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  
+  @@index([playerId, timestamp])
+  @@index([timestamp])
+  @@index([action])
+}

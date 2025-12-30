@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FORMLAND Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    h1 { color: #ff6b6b; margin-bottom: 10px; font-size: 2rem; }
+    h2 { color: #00aaff; margin: 20px 0 10px; font-size: 1.2rem; border-bottom: 1px solid #333; padding-bottom: 5px; }
+    h3 { color: #00ff88; margin: 15px 0 10px; font-size: 1rem; }
+    .subtitle { color: #888; margin-bottom: 20px; }
+    
+    .section {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+    }
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #00ff88;
+    }
+    .stat-card .label {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 5px;
+    }
+    .stat-card.warning .value { color: #ffaa00; }
+    .stat-card.success .value { color: #00ff88; }
+    .stat-card.info .value { color: #00aaff; }
+    .stat-card.danger .value { color: #ff4444; }
+    
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px;
+    }
+    .metric-card {
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 15px;
+    }
+    .metric-card h4 {
+      color: #00aaff;
+      margin-bottom: 15px;
+      font-size: 0.9rem;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #333;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-row .label { color: #888; }
+    .metric-row .value { font-weight: bold; color: #00ff88; }
+    
+    .progress-bar {
+      height: 8px;
+      background: #333;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .progress-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff88, #00aaff);
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+    
+    .btn {
+      background: #00ff88;
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 3px;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+    }
+    .btn:hover { background: #00cc6a; }
+    .btn.secondary { background: #00aaff; }
+    .btn.danger { background: #ff4444; }
+    .btn.small { padding: 5px 10px; font-size: 0.75rem; }
+    
+    input, select, textarea {
+      background: #252525;
+      border: 1px solid #444;
+      color: #e0e0e0;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #00ff88;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid #333;
+    }
+    th {
+      background: #252525;
+      color: #00aaff;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+    tr:hover { background: #1f1f1f; }
+    
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+    .badge.fisher { background: #00aaff33; color: #00aaff; }
+    .badge.brewer { background: #ffaa0033; color: #ffaa00; }
+    .badge.miner { background: #aa00ff33; color: #aa00ff; }
+    .badge.wl { background: #00ff8833; color: #00ff88; }
+    .badge.no-wl { background: #44444433; color: #888; }
+    .badge.info { background: #00aaff33; color: #00aaff; }
+    .badge.warning { background: #ffaa0033; color: #ffaa00; }
+    .badge.success { background: #00ff8833; color: #00ff88; }
+    .badge.event { background: #aa00ff33; color: #aa00ff; }
+    
+    .phase-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: bold;
+    }
+    .phase-INIT { background: #444; color: #aaa; }
+    .phase-RESOURCE_GRIND { background: #00aaff33; color: #00aaff; }
+    .phase-LEGENDARY_PENDING { background: #ffaa0033; color: #ffaa00; }
+    .phase-TASK_HOUSES_IN_PROGRESS { background: #aa00ff33; color: #aa00ff; }
+    .phase-LOCATION_READY_TO_EXIT { background: #00ff8833; color: #00ff88; }
+    .phase-WL_GRANTED { background: #00ff88; color: #000; }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: #1a1a1a;
+      border: 1px solid #444;
+      border-radius: 12px;
+      padding: 25px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h3 { color: #00aaff; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: #fff; }
+    
+    .nft-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 10px;
+    }
+    .nft-card {
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .nft-card .icon { font-size: 1.5rem; margin-bottom: 5px; }
+    .nft-card .name { font-size: 0.7rem; color: #00ff88; }
+    .nft-card .location { font-size: 0.65rem; color: #888; }
+    
+    .nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .nav a {
+      color: #00aaff;
+      text-decoration: none;
+      padding: 8px 16px;
+      border: 1px solid #333;
+      border-radius: 6px;
+    }
+    .nav a:hover { background: #252525; }
+    
+    .empty-state {
+      text-align: center;
+      padding: 30px;
+      color: #666;
+    }
+    
+    .refresh-info {
+      font-size: 0.75rem;
+      color: #666;
+      margin-left: 10px;
+    }
+    
+    .notification-form {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .notification-form .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    
+    .notification-item {
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .notification-item .content { flex: 1; }
+    .notification-item .title { font-weight: bold; color: #00ff88; }
+    .notification-item .message { color: #888; font-size: 0.85rem; margin-top: 5px; }
+    .notification-item .meta { font-size: 0.7rem; color: #666; margin-top: 8px; }
+    
+    .tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 15px;
+    }
+    .tab {
+      padding: 10px 20px;
+      background: #252525;
+      border: 1px solid #444;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      color: #888;
+    }
+    .tab.active {
+      background: #1a1a1a;
+      border-bottom-color: #1a1a1a;
+      color: #00ff88;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    .funnel-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .funnel-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .funnel-row .label {
+      width: 120px;
+      font-size: 0.8rem;
+      color: #888;
+    }
+    .funnel-row .bar {
+      flex: 1;
+      height: 24px;
+      background: #333;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .funnel-row .bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff88, #00aaff);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>FORMLAND Admin Panel</h1>
+    <p class="subtitle">Monitor players, metrics, and send notifications</p>
+    
+    <nav class="nav">
+      <a href="/">Back to Game</a>
+      <a href="/admin.html">Admin Panel</a>
+    </nav>
+    
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('overview')">Overview</div>
+      <div class="tab" onclick="showTab('metrics')">Metrics</div>
+      <div class="tab" onclick="showTab('invites')">Invites</div>
+      <div class="tab" onclick="showTab('players')">Players</div>
+      <div class="tab" onclick="showTab('notifications')">Notifications</div>
+    </div>
+    
+    <!-- OVERVIEW TAB -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="section">
+        <h2>Quick Stats <span class="refresh-info">Auto-refresh every 5s</span></h2>
+        <div class="stats-grid">
+          <div class="stat-card info">
+            <div class="value" id="stat-total-players">0</div>
+            <div class="label">Total Players</div>
+          </div>
+          <div class="stat-card">
+            <div class="value" id="stat-active-players">0</div>
+            <div class="label">Active Players</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="value" id="stat-total-nfts">0</div>
+            <div class="label">NFTs Minted</div>
+          </div>
+          <div class="stat-card success">
+            <div class="value" id="stat-wl-granted">0</div>
+            <div class="label">WL Granted</div>
+          </div>
+          <div class="stat-card info">
+            <div class="value" id="stat-wl-percent">0%</div>
+            <div class="label">WL Funnel %</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="section">
+        <h2>Player Funnel</h2>
+        <div class="funnel-chart" id="funnel-chart">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </div>
+    
+    <!-- METRICS TAB -->
+    <div id="tab-metrics" class="tab-content">
+      <div class="section">
+        <h2>Detailed Metrics</h2>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <h4>Progression Metrics</h4>
+            <div class="metric-row">
+              <span class="label">% Reached First Legendary</span>
+              <span class="value" id="m-first-legendary">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">% Completed L1</span>
+              <span class="value" id="m-completed-l1">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">% Completed L3</span>
+              <span class="value" id="m-completed-l3">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">% Completed L5</span>
+              <span class="value" id="m-completed-l5">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">WL Funnel Completion</span>
+              <span class="value" id="m-wl-funnel">0%</span>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <h4>Task Metrics</h4>
+            <div class="metric-row">
+              <span class="label">Task Completion Rate</span>
+              <span class="value" id="m-task-rate">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">Avg Task Houses / Player</span>
+              <span class="value" id="m-avg-tasks">0</span>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <h4>Class Distribution</h4>
+            <div class="metric-row">
+              <span class="label">Fisher</span>
+              <span class="value" id="m-class-fisher">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">Brewer</span>
+              <span class="value" id="m-class-brewer">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">Miner</span>
+              <span class="value" id="m-class-miner">0</span>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <h4>Location Distribution</h4>
+            <div class="metric-row">
+              <span class="label">L0</span>
+              <span class="value" id="m-loc-0">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">L1</span>
+              <span class="value" id="m-loc-1">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">L2</span>
+              <span class="value" id="m-loc-2">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">L3</span>
+              <span class="value" id="m-loc-3">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">L4</span>
+              <span class="value" id="m-loc-4">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">L5</span>
+              <span class="value" id="m-loc-5">0</span>
+            </div>
+            <div class="metric-row">
+              <span class="label">WL Granted</span>
+              <span class="value" id="m-loc-wl">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- INVITES TAB -->
+    <div id="tab-invites" class="tab-content">
+      <div class="section">
+        <h2>Invite Metrics</h2>
+        <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="stat-card info">
+            <div class="value" id="stat-invite-total">0</div>
+            <div class="label">Players via Invite</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="value" id="stat-invite-activated">0%</div>
+            <div class="label">Invite Activation Rate</div>
+          </div>
+          <div class="stat-card success">
+            <div class="value" id="stat-unique-inviters">0</div>
+            <div class="label">Unique Inviters</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="section">
+        <h2>Top Inviters Leaderboard</h2>
+        <div id="top-inviters-container">
+          <div class="empty-state">Loading...</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- PLAYERS TAB -->
+    <div id="tab-players" class="tab-content">
+      <div class="section">
+        <h2>All Players</h2>
+        <div id="players-container">
+          <div class="empty-state">Loading...</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- NOTIFICATIONS TAB -->
+    <div id="tab-notifications" class="tab-content">
+      <div class="section">
+        <h2>Send Notification</h2>
+        <div class="notification-form">
+          <input type="text" id="notif-title" placeholder="Title">
+          <textarea id="notif-message" placeholder="Message" rows="3"></textarea>
+          <div class="row">
+            <select id="notif-type">
+              <option value="INFO">Info</option>
+              <option value="WARNING">Warning</option>
+              <option value="SUCCESS">Success</option>
+              <option value="EVENT">Event</option>
+            </select>
+            <select id="notif-expires">
+              <option value="24">Expires in 24h</option>
+              <option value="48">Expires in 48h</option>
+              <option value="168">Expires in 1 week</option>
+              <option value="">Never expires</option>
+            </select>
+          </div>
+          <button class="btn" onclick="sendNotification()">Send to All Players</button>
+        </div>
+      </div>
+      
+      <div class="section">
+        <h2>Active Notifications</h2>
+        <div id="notifications-list">
+          <div class="empty-state">No notifications</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Player Detail Modal -->
+  <div id="player-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Player Details</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = window.location.origin + '/api';
+    
+    // ============================================================
+    // TABS
+    // ============================================================
+    function showTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      
+      document.querySelector(`.tab:nth-child(${['overview','metrics','invites','players','notifications'].indexOf(tabName)+1})`).classList.add('active');
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+    }
+    
+    // ============================================================
+    // API
+    // ============================================================
+    async function api(method, path, body = null) {
+      try {
+        const opts = {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+        };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(API + path, opts);
+        return await res.json();
+      } catch (err) {
+        console.error('API Error:', err);
+        return null;
+      }
+    }
+    
+    // ============================================================
+    // REFRESH DATA
+    // ============================================================
+    async function refreshData() {
+      // Get metrics
+      const metricsData = await api('GET', '/admin/metrics');
+      if (metricsData) {
+        const m = metricsData.metrics;
+        
+        // Quick stats
+        document.getElementById('stat-total-players').textContent = m.totalPlayers;
+        document.getElementById('stat-active-players').textContent = m.activePlayers;
+        document.getElementById('stat-total-nfts').textContent = m.totalNFTsMinted;
+        document.getElementById('stat-wl-granted').textContent = m.playersWithWL;
+        document.getElementById('stat-wl-percent').textContent = m.wlFunnelCompletion + '%';
+        
+        // Metrics
+        document.getElementById('m-first-legendary').textContent = m.percentReachedFirstLegendary + '%';
+        document.getElementById('m-completed-l1').textContent = m.percentCompletedL1 + '%';
+        document.getElementById('m-completed-l3').textContent = m.percentCompletedL3 + '%';
+        document.getElementById('m-completed-l5').textContent = m.percentCompletedL5 + '%';
+        document.getElementById('m-wl-funnel').textContent = m.wlFunnelCompletion + '%';
+        document.getElementById('m-task-rate').textContent = m.taskCompletionRate + '%';
+        document.getElementById('m-avg-tasks').textContent = m.avgTaskHousesCompleted;
+        
+        document.getElementById('m-class-fisher').textContent = m.classBrakedown.FISHER;
+        document.getElementById('m-class-brewer').textContent = m.classBrakedown.BREWER;
+        document.getElementById('m-class-miner').textContent = m.classBrakedown.MINER;
+        
+        document.getElementById('m-loc-0').textContent = m.locationDistribution.L0;
+        document.getElementById('m-loc-1').textContent = m.locationDistribution.L1;
+        document.getElementById('m-loc-2').textContent = m.locationDistribution.L2;
+        document.getElementById('m-loc-3').textContent = m.locationDistribution.L3;
+        document.getElementById('m-loc-4').textContent = m.locationDistribution.L4;
+        document.getElementById('m-loc-5').textContent = m.locationDistribution.L5;
+        document.getElementById('m-loc-wl').textContent = m.locationDistribution.WL;
+        
+        // Funnel chart
+        renderFunnel(m);
+      }
+      
+      // Get players
+      const playersData = await api('GET', '/admin/players');
+      if (playersData) {
+        renderPlayersTable(playersData.players || []);
+      }
+      
+      // Get notifications
+      const notifsData = await api('GET', '/admin/notifications');
+      if (notifsData) {
+        renderNotifications(notifsData.notifications || []);
+      }
+      
+      // Get invite metrics from metrics data
+      if (metricsData && metricsData.metrics.inviteMetrics) {
+        const inv = metricsData.metrics.inviteMetrics;
+        document.getElementById('stat-invite-total').textContent = inv.playersWithInviter;
+        document.getElementById('stat-invite-activated').textContent = inv.inviteActivationRate + '%';
+      }
+      
+      // Get top inviters
+      const topInvitersData = await api('GET', '/admin/top-inviters?limit=20');
+      if (topInvitersData) {
+        renderTopInviters(topInvitersData.topInviters || []);
+        document.getElementById('stat-unique-inviters').textContent = topInvitersData.count;
+      }
+    }
+    
+    function renderTopInviters(inviters) {
+      const container = document.getElementById('top-inviters-container');
+      
+      if (inviters.length === 0) {
+        container.innerHTML = '<div class="empty-state">No invites yet</div>';
+        return;
+      }
+      
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Wallet</th>
+              <th>Invited</th>
+              <th>Activated</th>
+              <th>Activation Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
+      inviters.forEach((inv, i) => {
+        const shortWallet = inv.walletAddress.slice(0, 10) + '...';
+        html += `
+          <tr>
+            <td>${i + 1}</td>
+            <td title="${inv.walletAddress}">${shortWallet}</td>
+            <td>${inv.inviteCount}</td>
+            <td>${inv.activatedCount}</td>
+            <td><span class="badge ${inv.activationRate >= 50 ? 'success' : inv.activationRate >= 25 ? 'warning' : 'info'}">${inv.activationRate}%</span></td>
+          </tr>
+        `;
+      });
+      
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+    
+    function renderFunnel(m) {
+      const total = m.playersWithClass || 1;
+      const funnelData = [
+        { label: 'Selected Class', value: m.playersWithClass, percent: 100 },
+        { label: 'First Legendary', value: m.playersWithFirstLegendary, percent: m.percentReachedFirstLegendary },
+        { label: 'Reached L1', value: m.playersReachedL1, percent: m.percentCompletedL1 },
+        { label: 'Reached L3', value: m.playersReachedL3, percent: m.percentCompletedL3 },
+        { label: 'Reached L5', value: m.playersReachedL5, percent: m.percentCompletedL5 },
+        { label: 'WL Granted', value: m.playersWithWL, percent: m.wlFunnelCompletion },
+      ];
+      
+      const container = document.getElementById('funnel-chart');
+      container.innerHTML = funnelData.map(item => `
+        <div class="funnel-row">
+          <span class="label">${item.label}</span>
+          <div class="bar">
+            <div class="fill" style="width: ${item.percent}%">${item.value} (${item.percent}%)</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function renderPlayersTable(players) {
+      const container = document.getElementById('players-container');
+      
+      if (players.length === 0) {
+        container.innerHTML = '<div class="empty-state">No players yet</div>';
+        return;
+      }
+      
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>Wallet</th>
+              <th>Class</th>
+              <th>Location</th>
+              <th>Phase</th>
+              <th>Tasks</th>
+              <th>WL</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
+      for (const p of players) {
+        const s = p.state;
+        const shortWallet = p.walletAddress.slice(0, 10) + '...';
+        const classLower = (s.playerClass || 'none').toLowerCase();
+        
+        html += `
+          <tr>
+            <td title="${p.walletAddress}">${shortWallet}</td>
+            <td><span class="badge ${classLower}">${s.playerClass || '-'}</span></td>
+            <td>L${s.currentLocation}</td>
+            <td><span class="phase-badge phase-${s.macroState === 'WL_GRANTED' ? 'WL_GRANTED' : s.locationPhase}">${s.macroState === 'WL_GRANTED' ? 'WL' : s.locationPhase.replace(/_/g, ' ').substring(0, 12)}</span></td>
+            <td>${s.taskHousesCompleted}/4</td>
+            <td><span class="badge ${s.wlGranted ? 'wl' : 'no-wl'}">${s.wlGranted ? 'YES' : 'NO'}</span></td>
+            <td><button class="btn small secondary" onclick="viewPlayer('${p.id}')">View</button></td>
+          </tr>
+        `;
+      }
+      
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+    
+    function renderNotifications(notifications) {
+      const container = document.getElementById('notifications-list');
+      
+      if (notifications.length === 0) {
+        container.innerHTML = '<div class="empty-state">No active notifications</div>';
+        return;
+      }
+      
+      container.innerHTML = notifications.map(n => `
+        <div class="notification-item">
+          <div class="content">
+            <div class="title"><span class="badge ${n.type.toLowerCase()}">${n.type}</span> ${n.title}</div>
+            <div class="message">${n.message}</div>
+            <div class="meta">Created: ${new Date(n.createdAt).toLocaleString()} | Target: ${n.targetPlayers === 'all' ? 'All Players' : n.targetPlayers.length + ' players'}</div>
+          </div>
+          <button class="btn small danger" onclick="deleteNotification('${n.id}')">Delete</button>
+        </div>
+      `).join('');
+    }
+    
+    // ============================================================
+    // NOTIFICATIONS
+    // ============================================================
+    async function sendNotification() {
+      const title = document.getElementById('notif-title').value.trim();
+      const message = document.getElementById('notif-message').value.trim();
+      const type = document.getElementById('notif-type').value;
+      const expiresRaw = document.getElementById('notif-expires').value;
+      const expiresInHours = expiresRaw ? parseInt(expiresRaw) : null;
+      
+      if (!title || !message) {
+        alert('Please enter title and message');
+        return;
+      }
+      
+      await api('POST', '/admin/notifications', { title, message, type, expiresInHours });
+      
+      // Clear form
+      document.getElementById('notif-title').value = '';
+      document.getElementById('notif-message').value = '';
+      
+      refreshData();
+    }
+    
+    async function deleteNotification(id) {
+      await api('DELETE', `/admin/notifications/${id}`);
+      refreshData();
+    }
+    
+    // ============================================================
+    // PLAYER MODAL
+    // ============================================================
+    async function viewPlayer(playerId) {
+      const playerData = await api('GET', `/players/${playerId}`);
+      const nftData = await api('GET', `/admin/players/${playerId}/nfts`);
+      
+      if (!playerData) return;
+      
+      const p = playerData.player;
+      const s = p.state;
+      const nfts = nftData?.nfts || [];
+      
+      let nftHtml = nfts.length === 0 
+        ? '<div class="empty-state">No NFTs</div>'
+        : '<div class="nft-grid">' + nfts.map(nft => {
+            const icon = nft.class === 'FISHER' ? '🎣' : nft.class === 'BREWER' ? '🍺' : '⛏️';
+            return `<div class="nft-card"><div class="icon">${icon}</div><div class="name">${nft.itemName}</div><div class="location">L${nft.locationId}</div></div>`;
+          }).join('') + '</div>';
+      
+      document.getElementById('modal-body').innerHTML = `
+        <table>
+          <tr><td><strong>ID</strong></td><td>${p.id}</td></tr>
+          <tr><td><strong>Wallet</strong></td><td>${p.walletAddress}</td></tr>
+          <tr><td><strong>Class</strong></td><td>${s.playerClass || '-'}</td></tr>
+          <tr><td><strong>State</strong></td><td>${s.macroState}</td></tr>
+          <tr><td><strong>Location</strong></td><td>L${s.currentLocation}</td></tr>
+          <tr><td><strong>Phase</strong></td><td>${s.locationPhase}</td></tr>
+          <tr><td><strong>Tasks</strong></td><td>${s.taskHousesCompleted}/4</td></tr>
+          <tr><td><strong>Legendary</strong></td><td>${s.legendaryMinted ? 'Yes' : 'No'}</td></tr>
+          <tr><td><strong>WL</strong></td><td>${s.wlGranted ? 'Yes' : 'No'}</td></tr>
+          <tr><td><strong>Created</strong></td><td>${new Date(p.createdAt).toLocaleString()}</td></tr>
+        </table>
+        <h3 style="margin-top:20px;color:#ffaa00;">NFTs (${nfts.length}/5)</h3>
+        ${nftHtml}
+      `;
+      
+      document.getElementById('player-modal').classList.add('active');
+    }
+    
+    function closeModal() {
+      document.getElementById('player-modal').classList.remove('active');
+    }
+    
+    document.getElementById('player-modal').addEventListener('click', e => {
+      if (e.target.id === 'player-modal') closeModal();
+    });
+    
+    // ============================================================
+    // INIT
+    // ============================================================
+    refreshData();
+    setInterval(refreshData, 5000);
+  </script>
+</body>
+</html>
